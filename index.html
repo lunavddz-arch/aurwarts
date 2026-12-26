@@ -1172,5 +1172,24 @@
       render();
     })();
   </script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-OqLamTyUsfEaEHt79r8Akj801IKPac0",
+      authDomain: "aurwarts.firebaseapp.com",
+      projectId: "aurwarts",
+      storageBucket: "aurwarts.firebasestorage.app",
+      messagingSenderId: "856688821708",
+      appId: "1:856688821708:web:d41496f81cfc6251520969",
+      measurementId: "G-SFJ1B3MH3C"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+  </script>
 </body>
 </html>
