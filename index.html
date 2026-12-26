@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚜️ AURWARTS — Academy of Magic &amp; Royalty</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    /* Paleta y tokens visuales de AURWARTS */
+    :root {
+      --bg-void: #060405;
+      --bg-velvet: #14070b;
+      --surface: rgba(20, 10, 14, 0.88);
+      --surface-elevated: rgba(29, 14, 20, 0.95);
+      --parchment-dark: linear-gradient(155deg, rgba(64, 12, 22, 0.58), rgba(16, 9, 12, 0.96) 58%, rgba(28, 17, 10, 0.92));
+      --gold: #d4af37;
+      --gold-bright: #f2d572;
+      --gold-dim: rgba(212, 175, 55, 0.35);
+      --crimson: #6e1123;
+      --crimson-glow: #9f1d35;
+      --ink: #f6efe2;
+      --ink-muted: #cbb996;
+      --ok: #34d399;
+      --bad: #fb7185;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    /* Acentos dinámicos según la casa del usuario autenticado */
+    [data-house="Gryffindor"] { --accent: #eab308; }
+    [data-house="Slytherin"]  { --accent: #22c55e; }
+    [data-house="Ravenclaw"]  { --accent: #38bdf8; }
+    [data-house="Hufflepuff"] { --accent: #facc15; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+
+    body {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(110, 17, 35, 0.44), transparent 58%),
+        radial-gradient(circle at 12% 78%, rgba(212, 175, 55, 0.11), transparent 45%),
+        radial-gradient(circle at 88% 35%, rgba(110, 17, 35, 0.28), transparent 48%),
+        linear-gradient(180deg, var(--bg-void) 0%, var(--bg-velvet) 52%, var(--bg-void) 100%);
+      color: var(--ink);
+      font-family: "Lora", Georgia, "Times New Roman", serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .font-display, h1, h2, h3, .brand-title, th, button {
+      font-family: "Cinzel", Georgia, "Times New Roman", serif;
+    }
+
+    #particles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 18px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 24px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(28, 12, 18, 0.92), rgba(12, 7, 9, 0.95));
+      border: 1px solid var(--gold-dim);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), inset 0 0 28px rgba(212, 175, 55, 0.06);
+      margin-bottom: 28px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .crest {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      background: radial-gradient(circle at 32% 28%, var(--crimson-glow), #29050c 72%);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 14px rgba(212, 175, 55, 0.25);
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      font-style: italic;
+    }
+
+    .session-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+    .badge {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      background: rgba(110, 17, 35, 0.34);
+      border: 1px solid var(--gold-dim);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.62);
+      position: relative;
+    }
+
+    .letter-card {
+      background: var(--parchment-dark);
+      border: 1.5px solid rgba(212, 175, 55, 0.58);
+      padding: 32px 30px;
+    }
+
+    .letter-card::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: calc(var(--radius-lg) - 8px);
+      pointer-events: none;
+    }
+
+    .letter-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      background: rgba(110, 17, 35, 0.55);
+      border: 1px solid var(--gold-dim);
+      margin-bottom: 14px;
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+      margin: 18px 0;
+    }
+
+    h1, h2, h3 { margin: 0 0 10px; color: var(--gold-bright); letter-spacing: 0.08em; }
+    h2 { font-size: clamp(20px, 2.8vw, 27px); }
+    h3 { font-size: 16px; }
+
+    .grid-auth {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) { .grid-auth { grid-template-columns: 1fr; } }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .houses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .house-card {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(165deg, rgba(35, 14, 21, 0.85), rgba(10, 6, 8, 0.94));
+      border: 1px solid var(--gold-dim);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .house-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--house-color, var(--gold));
+    }
+
+    .house-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+
+    .house-name {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--house-color, var(--gold-bright));
+    }
+
+    .house-score {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 34px;
+      font-weight: 800;
+      margin: 8px 0 4px;
+      color: var(--ink);
+    }
+
+    .house-count { font-size: 12px; color: var(--ink-muted); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+
+    button {
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gold-dim);
+      padding: 10px 16px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(110, 17, 35, 0.36);
+      color: var(--ink);
+      transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover { border-color: var(--gold-bright); transform: translateY(-1px); }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold) 58%, #9c7414);
+      color: #160c05;
+      font-weight: 700;
+      border-color: var(--gold-bright);
+      box-shadow: 0 8px 22px rgba(212, 175, 55, 0.22);
+    }
+
+    button.active {
+      background: linear-gradient(135deg, var(--crimson-glow), var(--crimson));
+      border-color: var(--gold);
+      color: #fff7e6;
+      font-weight: 700;
+    }
+
+    button.danger {
+      background: rgba(127, 29, 29, 0.55);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #ffe4e6;
+    }
+
+    button.sm { padding: 6px 11px; font-size: 11px; }
+
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 5px; }
+
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gold-dim);
+      background: rgba(8, 5, 7, 0.92);
+      color: var(--ink);
+      font-family: "Lora", Georgia, serif;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+      vertical-align: middle;
+    }
+    th { color: var(--gold); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(11, 7, 9, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .pos { color: var(--ok); font-weight: 700; }
+    .neg { color: var(--bad); font-weight: 700; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface-elevated);
+      border: 1.5px solid var(--gold);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 120;
+      max-width: 370px;
+      padding: 13px 18px;
+      border-radius: var(--radius-sm);
+      background: #1d0d13;
+      border: 1px solid var(--gold-bright);
+      color: var(--ink);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+      font-size: 13px;
+      display: none;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .muted { color: var(--ink-muted); font-size: 13px; }
+    .hidden { display: none !important; }
+    .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="crest" aria-hidden="true">⚜️</div>
+        <div>
+          <div class="brand-title">AURWARTS — ACADEMY OF MAGIC &amp; ROYALTY</div>
+          <div class="brand-sub">Where magic meets royalty. · Comunidad</div>
+        </div>
+      </div>
+      <div class="session-bar" id="header-session"></div>
+    </header>
+
+    <!-- PORTADA / ACCESO -->
+    <section id="auth-view">
+      <div class="grid-auth">
+        <article class="panel letter-card">
+          <div class="letter-seal">⚜️ Invitación Oficial · Comunidad</div>
+          <h2>Carta de Admisión</h2>
+          <p class="muted">
+            <em>Hogwarts y Auradon establecen una alianza para crear una academia donde los descendientes de las familias mágicas y de los cuentos puedan estudiar juntos... ¿Quieres ser parte?</em>
+          </p>
+          <div class="divider"></div>
+          <p>Estimado/a futuro/a estudiante:</p>
+          <p>
+            Nos complace informarle que ha sido seleccionado/a para formar parte de <strong>Aurwarts</strong>, una institución donde la magia ancestral y la nobleza se encuentran.
+          </p>
+          <p>
+            Su linaje ha sido reconocido y su lugar aguarda entre nuestros muros. Prepárese para descubrir secretos, forjar alianzas y escribir su propia historia.
+          </p>
+          <p>La magia le ha llamado. ¿Aceptará la invitación?</p>
+          <div class="divider"></div>
+          <p class="muted">
+            Con distinción,<br />
+            <strong style="color:var(--gold-bright);">La Dirección de Aurwarts</strong><br />
+            <em>Where magic meets royalty.</em>
+          </p>
+        </article>
+
+        <article class="panel">
+          <div class="tabs">
+            <button id="tab-login" class="active" type="button">Iniciar Sesión</button>
+            <button id="tab-register" type="button">Registrarse</button>
+          </div>
+
+          <form id="login-form">
+            <div class="field">
+              <label for="login-id">Correo electrónico o nombre de usuario</label>
+              <input id="login-id" type="text" required placeholder="correo@ejemplo.com o usuario" />
+            </div>
+            <div class="field">
+              <label for="login-pass">Contraseña</label>
+              <input id="login-pass" type="password" required placeholder="••••••••" />
+            </div>
+            <button class="primary" type="submit" style="width:100%;">Entrar a Aurwarts</button>
+          </form>
+
+          <form id="register-form" class="hidden">
+            <div class="field">
+              <label for="reg-email">Correo electrónico (cualquier correo es válido)</label>
+              <input id="reg-email" type="email" required placeholder="estudiante@correo.com" />
+            </div>
+            <div class="field">
+              <label for="reg-username">Nombre de usuario único (editable después)</label>
+              <input id="reg-username" type="text" required minlength="2" placeholder="ej. heredero_aurwarts" />
+            </div>
+            <div class="field">
+              <label for="reg-character">Nombre de personaje único</label>
+              <input id="reg-character" type="text" required minlength="2" placeholder="ej. Draco Black" />
+            </div>
+            <div class="field">
+              <label for="reg-pass">Contraseña</label>
+              <input id="reg-pass" type="password" required minlength="4" placeholder="Mínimo 4 caracteres" />
+            </div>
+            <div class="field">
+              <label for="reg-house">Casa de Aurwarts</label>
+              <select id="reg-house" required>
+                <option value="Gryffindor">Gryffindor — León 🦁</option>
+                <option value="Slytherin">Slytherin — Serpiente 🐍</option>
+                <option value="Ravenclaw">Ravenclaw — Águila 🦅</option>
+                <option value="Hufflepuff">Hufflepuff — Tejón 🦡</option>
+              </select>
+            </div>
+            <button class="primary" type="submit" style="width:100%;">Crear Cuenta en Aurwarts</button>
+          </form>
+        </article>
+      </div>
+
+      <section class="panel mt-24">
+        <h3>Copa de las Casas</h3>
+        <p class="muted">Cada casa inicia en 0 y suma exactamente los puntos de sus integrantes activos.</p>
+        <div class="houses-grid" id="public-houses"></div>
+      </section>
+    </section>
+
+    <!-- VISTA INTEGRANTE -->
+    <section id="member-view" class="hidden">
+      <div class="panel">
+        <h2>Copa de las Casas — Vista de Integrante</h2>
+        <p class="muted" id="member-subtitle"></p>
+        <div class="houses-grid" id="member-houses"></div>
+      </div>
+
+      <div class="grid-2 mt-24">
+        <article class="panel">
+          <h3>Mi Perfil y Puntaje</h3>
+          <div id="member-profile" class="muted"></div>
+          <div class="mt-16">
+            <button id="btn-edit-username" class="primary" type="button">Editar Nombre de Usuario</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h3>Mi Historial de Puntos</h3>
+          <div id="member-history" class="history-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VISTA ADMIN / DIRECTOR -->
+    <section id="admin-view" class="hidden">
+      <div class="panel">
+        <h2>Salón de la Dirección — Panel Admin</h2>
+        <p class="muted">Control total de puntos, división por casa, expulsiones, historial global y permisos.</p>
+        <div class="houses-grid" id="admin-houses"></div>
+      </div>
+
+      <div class="panel mt-24">
+        <div class="tabs">
+          <button id="atab-general" class="active" type="button">Todos los Miembros</button>
+          <button id="atab-byhouse" type="button">División por Casa</button>
+          <button id="atab-history" type="button">Historial Global</button>
+          <button id="atab-perms" type="button">Permisos</button>
+        </div>
+
+        <div id="apanel-general">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Personaje</th>
+                  <th>Usuario</th>
+                  <th>Correo</th>
+                  <th>Casa</th>
+                  <th>Rol</th>
+                  <th>Puntos</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="admin-members-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="apanel-byhouse" class="hidden">
+          <div class="houses-grid" id="admin-house-divisions"></div>
+        </div>
+
+        <div id="apanel-history" class="hidden">
+          <div id="admin-history" class="history-list"></div>
+        </div>
+
+        <div id="apanel-perms" class="hidden">
+          <p class="muted">Lista blanca en código (<code>ADMIN_EMAILS</code>): <strong style="color:var(--gold-bright);" id="whitelist-text"></strong></p>
+          <div class="table-wrap mt-16">
+            <table>
+              <thead>
+                <tr>
+                  <th>Personaje</th>
+                  <th>Correo</th>
+                  <th>Rol Actual</th>
+                  <th>Permiso</th>
+                </tr>
+              </thead>
+              <tbody id="admin-perms-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL PUNTOS -->
+  <div id="points-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="points-modal-title">Modificar Puntos</h3>
+      <form id="points-form">
+        <div class="field">
+          <label for="points-delta">Cantidad (ej. 10 o -10)</label>
+          <input id="points-delta" type="number" step="1" required />
+        </div>
+        <div class="field">
+          <label for="points-reason">Motivo</label>
+          <input id="points-reason" type="text" required placeholder="Ej. Duelo de magia / Falta a las normas" />
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">Aplicar</button>
+          <button type="button" id="points-cancel">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL USUARIO -->
+  <div id="username-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Cambiar Nombre de Usuario</h3>
+      <form id="username-form">
+        <div class="field">
+          <label for="username-input">Nuevo nombre de usuario único</label>
+          <input id="username-input" type="text" required minlength="2" />
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">Guardar</button>
+          <button type="button" id="username-cancel">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EXPULSIÓN -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Confirmar Expulsión</h3>
+      <p id="confirm-text" class="muted"></p>
+      <div class="actions mt-16">
+        <button class="danger" id="confirm-yes" type="button">Expulsar</button>
+        <button type="button" id="confirm-no">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Lista blanca de administradores automáticos
+      const ADMIN_EMAILS = [
+        "malfoyblackdracia@gmail.com",
+        "lunavddz@gmail.com",
+        "musicaenvivo275@gmail.com"
+      ];
+
+      // Casas oficiales con su animal emblemático
+      const HOUSES = [
+        { name: "Gryffindor", animal: "León",      emoji: "🦁", color: "#eab308" },
+        { name: "Slytherin",  animal: "Serpiente", emoji: "🐍", color: "#22c55e" },
+        { name: "Ravenclaw",  animal: "Águila",    emoji: "🦅", color: "#38bdf8" },
+        { name: "Hufflepuff", animal: "Tejón",     emoji: "🦡", color: "#facc15" }
+      ];
+      const HOUSE_NAMES = HOUSES.map((h) => h.name);
+      const STORAGE_KEY = "aurwarts_royal_v1";
+
+      // Respaldo seguro en memoria si localStorage está bloqueado
+      let memoryState = { users: [], history: [], sessionUserId: null };
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return {
+              users: [...memoryState.users],
+              history: [...memoryState.history],
+              sessionUserId: memoryState.sessionUserId
+            };
+          }
+          const parsed = JSON.parse(raw);
+          memoryState = {
+            users: Array.isArray(parsed.users) ? parsed.users : [],
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            sessionUserId: parsed.sessionUserId || null
+          };
+          return memoryState;
+        } catch (_err) {
+          return memoryState;
+        }
+      }
+
+      function saveState(next) {
+        memoryState = {
+          users: Array.isArray(next.users) ? next.users : [],
+          history: Array.isArray(next.history) ? next.history : [],
+          sessionUserId: next.sessionUserId || null
+        };
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryState));
+        } catch (_err) {
+          // Respaldo en memoria activo
+        }
+      }
+
+      let state = loadState();
+      let pendingPointsUserId = null;
+      let pendingExpelUserId = null;
+
+      function norm(v) { return String(v || "").trim().toLowerCase(); }
+      function isWhitelistedAdmin(email) {
+        const e = norm(email);
+        return ADMIN_EMAILS.some((a) => norm(a) === e);
+      }
+      function getCurrentUser() { return state.users.find((u) => u.id === state.sessionUserId) || null; }
+      function isAdminUser(u) { return Boolean(u && (u.role === "admin" || isWhitelistedAdmin(u.email))); }
+      function getHouseMeta(houseName) {
+        return HOUSES.find((h) => h.name === houseName) || { name: houseName, animal: "", emoji: "⚜️", color: "#d4af37" };
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.display = "none"; }, 3400);
+      }
+
+      function computeHouseTotals() {
+        const totals = { Gryffindor: 0, Slytherin: 0, Ravenclaw: 0, Hufflepuff: 0 };
+        const counts = { Gryffindor: 0, Slytherin: 0, Ravenclaw: 0, Hufflepuff: 0 };
+        for (const u of state.users) {
+          if (HOUSE_NAMES.includes(u.house)) {
+            totals[u.house] += Number(u.points || 0);
+            counts[u.house] += 1;
+          }
+        }
+        return { totals, counts };
+      }
+
+      function renderHousesInto(containerId) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const { totals, counts } = computeHouseTotals();
+        el.innerHTML = HOUSES.map((h) => `
+          <div class="house-card" style="--house-color:${h.color};">
+            <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)}</div>
+            <div class="house-score">${totals[h.name]}</div>
+            <div class="house-count">${counts[h.name]} integrante(s) activo(s)</div>
+          </div>
+        `).join("");
+      }
+
+      function renderHeader(user) {
+        const el = document.getElementById("header-session");
+        if (!el) return;
+        if (!user) {
+          el.innerHTML = `<span class="badge">Invitado · Sin sesión</span>`;
+          return;
+        }
+        const roleLabel = isAdminUser(user) ? "Admin / Director" : "Integrante";
+        el.innerHTML = `
+          <span class="badge">${escapeHtml(user.character)} (@${escapeHtml(user.username)}) · ${escapeHtml(roleLabel)}</span>
+          <button id="btn-logout" type="button" class="sm">Salir</button>
+        `;
+        document.getElementById("btn-logout").addEventListener("click", () => {
+          state.sessionUserId = null;
+          saveState(state);
+          document.body.removeAttribute("data-house");
+          render();
+          toast("Sesión cerrada.");
+        });
+      }
+
+      function applyPointsDelta(target, actor, delta, reason) {
+        if (!actor || !isAdminUser(actor) || !target) return;
+        target.points = Number(target.points || 0) + delta;
+        state.history.unshift({
+          id: "h_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          targetUserId: target.id,
+          targetCharacter: target.character,
+          house: target.house,
+          delta,
+          reason,
+          byCharacter: actor.character,
+          date: new Date().toLocaleString()
+        });
+        saveState(state);
+        render();
+        toast(`${delta >= 0 ? "+" : ""}${delta} pts para ${target.character}.`);
+      }
+
+      function renderMemberView(user) {
+        const meta = getHouseMeta(user.house);
+        renderHousesInto("member-houses");
+        document.getElementById("member-subtitle").textContent =
+          `Casa ${meta.emoji} ${user.house} (${meta.animal}) · Solo ves los totales de las casas, tu puntaje y tu historial.`;
+        document.getElementById("member-profile").innerHTML = `
+          <p><strong>Personaje:</strong> ${escapeHtml(user.character)}</p>
+          <p><strong>Usuario:</strong> @${escapeHtml(user.username)}</p>
+          <p><strong>Correo:</strong> ${escapeHtml(user.email)}</p>
+          <p><strong>Casa:</strong> ${escapeHtml(meta.emoji)} ${escapeHtml(user.house)} (${escapeHtml(meta.animal)})</p>
+          <p><strong>Mis puntos:</strong> <span class="${Number(user.points || 0) < 0 ? "neg" : "pos"}">${Number(user.points || 0)}</span></p>
+        `;
+        const mine = state.history.filter((h) => h.targetUserId === user.id);
+        const hEl = document.getElementById("member-history");
+        hEl.innerHTML = mine.length
+          ? mine.map((h) => `
+              <div class="history-item">
+                <div>
+                  <div><strong>${escapeHtml(h.reason)}</strong></div>
+                  <div class="muted">Por ${escapeHtml(h.byCharacter)} · ${escapeHtml(h.date)}</div>
+                </div>
+                <div class="${h.delta >= 0 ? "pos" : "neg"}">${h.delta >= 0 ? "+" : ""}${h.delta}</div>
+              </div>
+            `).join("")
+          : `<p class="muted">Aún no tienes movimientos de puntos.</p>`;
+      }
+
+      function renderAdminView(user) {
+        renderHousesInto("admin-houses");
+        document.getElementById("whitelist-text").textContent = ADMIN_EMAILS.join(", ");
+
+        const tbody = document.getElementById("admin-members-tbody");
+        tbody.innerHTML = state.users.length
+          ? state.users.map((u) => {
+              const admin = isAdminUser(u);
+              const canExpel = u.id !== user.id;
+              const meta = getHouseMeta(u.house);
+              return `
+                <tr>
+                  <td>${escapeHtml(u.character)}</td>
+                  <td>@${escapeHtml(u.username)}</td>
+                  <td>${escapeHtml(u.email)}</td>
+                  <td>${escapeHtml(meta.emoji)} ${escapeHtml(u.house)}</td>
+                  <td>${admin ? "Admin" : "Integrante"}</td>
+                  <td><strong>${Number(u.points || 0)}</strong></td>
+                  <td>
+                    <div class="actions">
+                      <button class="sm" data-quick="${escapeHtml(u.id)}:10" type="button">+10</button>
+                      <button class="sm" data-quick="${escapeHtml(u.id)}:-10" type="button">-10</button>
+                      <button class="sm" data-pts="${escapeHtml(u.id)}" type="button">Ajustar</button>
+                      ${canExpel ? `<button class="sm danger" data-expel="${escapeHtml(u.id)}" type="button">Expulsar</button>` : ""}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="7" class="muted">No hay integrantes registrados todavía.</td></tr>`;
+
+        tbody.querySelectorAll("[data-quick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const [uid, rawDelta] = btn.getAttribute("data-quick").split(":");
+            const target = state.users.find((u) => u.id === uid);
+            const delta = parseInt(rawDelta, 10);
+            if (!target || !Number.isFinite(delta)) return;
+            applyPointsDelta(target, user, delta, delta > 0 ? "Bonificación rápida" : "Penalización rápida");
+          });
+        });
+
+        tbody.querySelectorAll("[data-pts]").forEach((btn) => {
+          btn.addEventListener("click", () => openPointsModal(btn.getAttribute("data-pts")));
+        });
+
+        tbody.querySelectorAll("[data-expel]").forEach((btn) => {
+          btn.addEventListener("click", () => openExpelModal(btn.getAttribute("data-expel")));
+        });
+
+        const divEl = document.getElementById("admin-house-divisions");
+        divEl.innerHTML = HOUSES.map((h) => {
+          const members = state.users.filter((u) => u.house === h.name);
+          const sum = members.reduce((acc, m) => acc + Number(m.points || 0), 0);
+          return `
+            <div class="house-card" style="--house-color:${h.color};">
+              <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)} (${sum} pts)</div>
+              ${members.length
+                ? members.map((m) => `<div class="house-count" style="margin-top:7px;">• ${escapeHtml(m.character)} (@${escapeHtml(m.username)}) — <strong>${Number(m.points || 0)}</strong> pts</div>`).join("")
+                : `<div class="house-count" style="margin-top:7px;">Sin integrantes.</div>`}
+            </div>
+          `;
+        }).join("");
+
+        const histEl = document.getElementById("admin-history");
+        histEl.innerHTML = state.history.length
+          ? state.history.map((h) => {
+              const meta = getHouseMeta(h.house);
+              return `
+                <div class="history-item">
+                  <div>
+                    <div><strong>${escapeHtml(h.targetCharacter)}</strong> (${escapeHtml(meta.emoji)} ${escapeHtml(h.house)}) — ${escapeHtml(h.reason)}</div>
+                    <div class="muted">Por ${escapeHtml(h.byCharacter)} · ${escapeHtml(h.date)}</div>
+                  </div>
+                  <div class="${h.delta >= 0 ? "pos" : "neg"}">${h.delta >= 0 ? "+" : ""}${h.delta}</div>
+                </div>
+              `;
+            }).join("")
+          : `<p class="muted">Sin historial de puntos.</p>`;
+
+        const permsTbody = document.getElementById("admin-perms-tbody");
+        permsTbody.innerHTML = state.users.map((u) => {
+          const locked = isWhitelistedAdmin(u.email);
+          const admin = isAdminUser(u);
+          return `
+            <tr>
+              <td>${escapeHtml(u.character)}</td>
+              <td>${escapeHtml(u.email)}</td>
+              <td>${admin ? "Admin" : "Integrante"}</td>
+              <td>
+                ${locked
+                  ? `<span class="muted">Lista blanca</span>`
+                  : `<button class="sm" data-toggle-role="${escapeHtml(u.id)}" type="button">${admin ? "Quitar Admin" : "Dar Admin"}</button>`}
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        permsTbody.querySelectorAll("[data-toggle-role]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = state.users.find((u) => u.id === btn.getAttribute("data-toggle-role"));
+            if (!target || isWhitelistedAdmin(target.email)) return;
+            target.role = isAdminUser(target) ? "member" : "admin";
+            saveState(state);
+            render();
+            toast(`Permisos actualizados para ${target.character}.`);
+          });
+        });
+      }
+
+      function render() {
+        const user = getCurrentUser();
+        renderHeader(user);
+
+        const authView = document.getElementById("auth-view");
+        const memberView = document.getElementById("member-view");
+        const adminView = document.getElementById("admin-view");
+
+        authView.classList.add("hidden");
+        memberView.classList.add("hidden");
+        adminView.classList.add("hidden");
+
+        if (!user) {
+          authView.classList.remove("hidden");
+          renderHousesInto("public-houses");
+          return;
+        }
+
+        document.body.setAttribute("data-house", user.house);
+        if (isAdminUser(user)) {
+          adminView.classList.remove("hidden");
+          renderAdminView(user);
+        } else {
+          memberView.classList.remove("hidden");
+          renderMemberView(user);
+        }
+      }
+
+      // Pestañas de acceso
+      document.getElementById("tab-login").addEventListener("click", () => {
+        document.getElementById("tab-login").classList.add("active");
+        document.getElementById("tab-register").classList.remove("active");
+        document.getElementById("login-form").classList.remove("hidden");
+        document.getElementById("register-form").classList.add("hidden");
+      });
+
+      document.getElementById("tab-register").addEventListener("click", () => {
+        document.getElementById("tab-register").classList.add("active");
+        document.getElementById("tab-login").classList.remove("active");
+        document.getElementById("register-form").classList.remove("hidden");
+        document.getElementById("login-form").classList.add("hidden");
+      });
+
+      // Registro
+      document.getElementById("register-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        try {
+          const email = norm(document.getElementById("reg-email").value);
+          const username = norm(document.getElementById("reg-username").value).replace(/\s+/g, "_");
+          const character = document.getElementById("reg-character").value.trim();
+          const password = document.getElementById("reg-pass").value;
+          const house = document.getElementById("reg-house").value;
+
+          if (!email || !username || !character || password.length < 4 || !HOUSE_NAMES.includes(house)) {
+            toast("Completa todos los campos correctamente.");
+            return;
+          }
+          if (state.users.some((u) => norm(u.email) === email)) {
+            toast("Ese correo ya está registrado.");
+            return;
+          }
+          if (state.users.some((u) => norm(u.username) === username)) {
+            toast("Ese nombre de usuario ya está en uso.");
+            return;
+          }
+          if (state.users.some((u) => norm(u.character) === norm(character))) {
+            toast("Ese personaje ya está registrado.");
+            return;
+          }
+
+          const newUser = {
+            id: "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            email,
+            username,
+            character,
+            password,
+            house,
+            role: isWhitelistedAdmin(email) ? "admin" : "member",
+            points: 0
+          };
+
+          state.users.push(newUser);
+          state.sessionUserId = newUser.id;
+          saveState(state);
+          e.target.reset();
+          render();
+          toast(`Bienvenido/a a Aurwarts, ${character}.`);
+        } catch (_err) {
+          toast("No se pudo completar el registro.");
+        }
+      });
+
+      // Login por correo o nombre de usuario
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        try {
+          const id = norm(document.getElementById("login-id").value);
+          const password = document.getElementById("login-pass").value;
+          const found = state.users.find(
+            (u) => (norm(u.email) === id || norm(u.username) === id) && u.password === password
+          );
+          if (!found) {
+            toast("Credenciales inválidas.");
+            return;
+          }
+          if (isWhitelistedAdmin(found.email)) found.role = "admin";
+          state.sessionUserId = found.id;
+          saveState(state);
+          e.target.reset();
+          render();
+          toast(`Sesión iniciada como ${found.character}.`);
+        } catch (_err) {
+          toast("Error al iniciar sesión.");
+        }
+      });
+
+      // Modal Puntos
+      function openPointsModal(userId) {
+        const target = state.users.find((u) => u.id === userId);
+        if (!target) return;
+        const meta = getHouseMeta(target.house);
+        pendingPointsUserId = userId;
+        document.getElementById("points-modal-title").textContent = `Puntos para ${target.character} (${meta.emoji} ${target.house})`;
+        document.getElementById("points-delta").value = "10";
+        document.getElementById("points-reason").value = "";
+        document.getElementById("points-modal").classList.add("open");
+      }
+
+      document.getElementById("points-cancel").addEventListener("click", () => {
+        pendingPointsUserId = null;
+        document.getElementById("points-modal").classList.remove("open");
+      });
+
+      document.getElementById("points-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        try {
+          const actor = getCurrentUser();
+          const target = state.users.find((u) => u.id === pendingPointsUserId);
+          if (!actor || !isAdminUser(actor) || !target) return;
+          const delta = parseInt(document.getElementById("points-delta").value, 10);
+          const reason = document.getElementById("points-reason").value.trim();
+          if (!Number.isFinite(delta) || delta === 0 || !reason) {
+            toast("Ingresa una cantidad distinta de 0 y un motivo.");
+            return;
+          }
+          pendingPointsUserId = null;
+          document.getElementById("points-modal").classList.remove("open");
+          applyPointsDelta(target, actor, delta, reason);
+        } catch (_err) {
+          toast("No se pudieron actualizar los puntos.");
+        }
+      });
+
+      // Modal Usuario
+      document.getElementById("btn-edit-username").addEventListener("click", () => {
+        const user = getCurrentUser();
+        if (!user) return;
+        document.getElementById("username-input").value = user.username;
+        document.getElementById("username-modal").classList.add("open");
+      });
+
+      document.getElementById("username-cancel").addEventListener("click", () => {
+        document.getElementById("username-modal").classList.remove("open");
+      });
+
+      document.getElementById("username-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        try {
+          const user = getCurrentUser();
+          if (!user) return;
+          const nextUser = norm(document.getElementById("username-input").value).replace(/\s+/g, "_");
+          if (nextUser.length < 2) {
+            toast("Nombre de usuario muy corto.");
+            return;
+          }
+          if (state.users.some((u) => u.id !== user.id && norm(u.username) === nextUser)) {
+            toast("Ese nombre de usuario ya está ocupado.");
+            return;
+          }
+          user.username = nextUser;
+          saveState(state);
+          document.getElementById("username-modal").classList.remove("open");
+          render();
+          toast(`Nombre de usuario actualizado a @${nextUser}.`);
+        } catch (_err) {
+          toast("No se pudo actualizar el usuario.");
+        }
+      });
+
+      // Modal Expulsión
+      function openExpelModal(userId) {
+        const target = state.users.find((u) => u.id === userId);
+        if (!target) return;
+        const meta = getHouseMeta(target.house);
+        pendingExpelUserId = userId;
+        document.getElementById("confirm-text").textContent =
+          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Sus ${Number(target.points || 0)} puntos saldrán de la casa al instante.`;
+        document.getElementById("confirm-modal").classList.add("open");
+      }
+
+      document.getElementById("confirm-no").addEventListener("click", () => {
+        pendingExpelUserId = null;
+        document.getElementById("confirm-modal").classList.remove("open");
+      });
+
+      document.getElementById("confirm-yes").addEventListener("click", () => {
+        const actor = getCurrentUser();
+        if (!actor || !isAdminUser(actor) || !pendingExpelUserId) return;
+        const target = state.users.find((u) => u.id === pendingExpelUserId);
+        state.users = state.users.filter((u) => u.id !== pendingExpelUserId);
+        if (state.sessionUserId === pendingExpelUserId) state.sessionUserId = null;
+        pendingExpelUserId = null;
+        saveState(state);
+        document.getElementById("confirm-modal").classList.remove("open");
+        render();
+        toast(target ? `${target.character} fue expulsado/a.` : "Integrante expulsado/a.");
+      });
+
+      // Pestañas Admin
+      const adminTabs = [
+        ["atab-general", "apanel-general"],
+        ["atab-byhouse", "apanel-byhouse"],
+        ["atab-history", "apanel-history"],
+        ["atab-perms", "apanel-perms"]
+      ];
+      adminTabs.forEach(([btnId, panelId]) => {
+        document.getElementById(btnId).addEventListener("click", () => {
+          adminTabs.forEach(([b, p]) => {
+            document.getElementById(b).classList.toggle("active", b === btnId);
+            document.getElementById(p).classList.toggle("hidden", p !== panelId);
+          });
+        });
+      });
+
+      // Partículas doradas flotantes
+      const canvas = document.getElementById("particles");
+      const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      let dots = [];
+
+      function initDots() {
+        if (!canvas || !ctx) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        dots = Array.from({ length: 48 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 0.8 + Math.random() * 2.1,
+          vy: 0.14 + Math.random() * 0.36,
+          vx: (Math.random() - 0.5) * 0.18,
+          a: 0.18 + Math.random() * 0.5
+        }));
+      }
+
+      function tickDots() {
+        if (!canvas || !ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const d of dots) {
+          d.y -= d.vy;
+          d.x += d.vx;
+          if (d.y < -8) { d.y = canvas.height + 8; d.x = Math.random() * canvas.width; }
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(242, 213, 114, ${d.a})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tickDots);
+      }
+
+      window.addEventListener("resize", initDots);
+      initDots();
+      tickDots();
+      render();
+    })();
+  </script>
+</body>
+</html>
