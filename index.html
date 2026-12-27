@@ -480,8 +480,10 @@
         <article class="panel">
           <h3>Mi Perfil y Puntaje</h3>
           <div id="member-profile" class="muted"></div>
-          <div class="mt-16">
+          <div class="actions mt-16">
             <button id="btn-edit-username" class="primary" type="button">Editar Nombre de Usuario</button>
+            <button id="btn-member-logout" type="button">Salir</button>
+            <button id="btn-delete-my-account" class="danger" type="button">Eliminar mi cuenta</button>
           </div>
         </article>
 
@@ -698,6 +700,41 @@
         toast._t = setTimeout(() => { el.style.display = "none"; }, 3400);
       }
 
+      // Cerrar sesión (la cuenta sigue existiendo y viéndose en la academia)
+      function logoutCurrentUser() {
+        state.sessionUserId = null;
+        saveState(state);
+        document.body.removeAttribute("data-house");
+        render();
+        toast("Sesión cerrada. Tu cuenta sigue activa en Aurwarts.");
+      }
+
+      // Eliminar completamente la PROPIA cuenta (tanto para miembros como para admins)
+      async function deleteOwnAccount() {
+        const user = getCurrentUser();
+        if (!user) return;
+        const ok = window.confirm(
+          `¿Seguro que quieres ELIMINAR COMPLETAMENTE tu cuenta (${user.character})? Se borrará tu perfil, tus puntos y tu personaje quedará libre para empezar desde cero.`
+        );
+        if (!ok) return;
+
+        try {
+          if (typeof window.borrarMiPerfilAurwarts === "function") {
+            await window.borrarMiPerfilAurwarts(user.id);
+          }
+        } catch (_err) {
+          // Si no hay sesión Auth activa aún, se limpia el perfil local igualmente
+        }
+
+        state.users = state.users.filter((u) => u.id !== user.id);
+        state.history = state.history.filter((h) => h.targetUserId !== user.id);
+        state.sessionUserId = null;
+        saveState(state);
+        document.body.removeAttribute("data-house");
+        render();
+        toast("Tu cuenta fue eliminada completamente y tu personaje quedó libre.");
+      }
+
       function computeHouseTotals() {
         const totals = { Gryffindor: 0, Slytherin: 0, Ravenclaw: 0, Hufflepuff: 0 };
         const counts = { Gryffindor: 0, Slytherin: 0, Ravenclaw: 0, Hufflepuff: 0 };
@@ -734,14 +771,10 @@
         el.innerHTML = `
           <span class="badge">${escapeHtml(user.character)} (@${escapeHtml(user.username)}) · ${escapeHtml(roleLabel)}</span>
           <button id="btn-logout" type="button" class="sm">Salir</button>
+          <button id="btn-header-delete-account" type="button" class="sm danger">Eliminar mi cuenta</button>
         `;
-        document.getElementById("btn-logout").addEventListener("click", () => {
-          state.sessionUserId = null;
-          saveState(state);
-          document.body.removeAttribute("data-house");
-          render();
-          toast("Sesión cerrada.");
-        });
+        document.getElementById("btn-logout").addEventListener("click", logoutCurrentUser);
+        document.getElementById("btn-header-delete-account").addEventListener("click", deleteOwnAccount);
       }
 
       function applyPointsDelta(target, actor, delta, reason) {
@@ -758,6 +791,9 @@
           date: new Date().toLocaleString()
         });
         saveState(state);
+        if (typeof window.aurwartsSyncUserToFirestore === "function") {
+          window.aurwartsSyncUserToFirestore(target).catch(() => {});
+        }
         render();
         toast(`${delta >= 0 ? "+" : ""}${delta} pts para ${target.character}.`);
       }
@@ -797,7 +833,7 @@
         tbody.innerHTML = state.users.length
           ? state.users.map((u) => {
               const admin = isAdminUser(u);
-              const canExpel = u.id !== user.id;
+              const isSelf = u.id === user.id;
               const meta = getHouseMeta(u.house);
               return `
                 <tr>
@@ -812,7 +848,7 @@
                       <button class="sm" data-quick="${escapeHtml(u.id)}:10" type="button">+10</button>
                       <button class="sm" data-quick="${escapeHtml(u.id)}:-10" type="button">-10</button>
                       <button class="sm" data-pts="${escapeHtml(u.id)}" type="button">Ajustar</button>
-                      ${canExpel ? `<button class="sm danger" data-expel="${escapeHtml(u.id)}" type="button">Expulsar</button>` : ""}
+                      ${!isSelf ? `<button class="sm danger" data-expel="${escapeHtml(u.id)}" type="button">Expulsar</button>` : `<span class="muted">Tu perfil</span>`}
                     </div>
                   </td>
                 </tr>
@@ -892,6 +928,9 @@
             if (!target || isWhitelistedAdmin(target.email)) return;
             target.role = isAdminUser(target) ? "member" : "admin";
             saveState(state);
+            if (typeof window.aurwartsSyncUserToFirestore === "function") {
+              window.aurwartsSyncUserToFirestore(target).catch(() => {});
+            }
             render();
             toast(`Permisos actualizados para ${target.character}.`);
           });
@@ -982,6 +1021,9 @@
           state.users.push(newUser);
           state.sessionUserId = newUser.id;
           saveState(state);
+          if (typeof window.aurwartsSyncUserToFirestore === "function") {
+            window.aurwartsSyncUserToFirestore(newUser).catch(() => {});
+          }
           e.target.reset();
           render();
           toast(`Bienvenido/a a Aurwarts, ${character}.`);
@@ -1006,6 +1048,9 @@
           if (isWhitelistedAdmin(found.email)) found.role = "admin";
           state.sessionUserId = found.id;
           saveState(state);
+          if (typeof window.aurwartsSyncUserToFirestore === "function") {
+            window.aurwartsSyncUserToFirestore(found).catch(() => {});
+          }
           e.target.reset();
           render();
           toast(`Sesión iniciada como ${found.character}.`);
@@ -1079,6 +1124,9 @@
           }
           user.username = nextUser;
           saveState(state);
+          if (typeof window.aurwartsSyncUserToFirestore === "function") {
+            window.aurwartsSyncUserToFirestore(user).catch(() => {});
+          }
           document.getElementById("username-modal").classList.remove("open");
           render();
           toast(`Nombre de usuario actualizado a @${nextUser}.`);
@@ -1087,14 +1135,18 @@
         }
       });
 
-      // Modal Expulsión
+      // Botones de la vista de Miembro: Salir y Eliminar mi cuenta
+      document.getElementById("btn-member-logout").addEventListener("click", logoutCurrentUser);
+      document.getElementById("btn-delete-my-account").addEventListener("click", deleteOwnAccount);
+
+      // Modal Expulsión (Admin expulsando a otro integrante; no cierra sesiones de terceros)
       function openExpelModal(userId) {
         const target = state.users.find((u) => u.id === userId);
         if (!target) return;
         const meta = getHouseMeta(target.house);
         pendingExpelUserId = userId;
         document.getElementById("confirm-text").textContent =
-          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Sus ${Number(target.points || 0)} puntos saldrán de la casa al instante.`;
+          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Se eliminará su cuenta, su historial y sus ${Number(target.points || 0)} puntos al instante.`;
         document.getElementById("confirm-modal").classList.add("open");
       }
 
@@ -1103,17 +1155,28 @@
         document.getElementById("confirm-modal").classList.remove("open");
       });
 
-      document.getElementById("confirm-yes").addEventListener("click", () => {
+      document.getElementById("confirm-yes").addEventListener("click", async () => {
         const actor = getCurrentUser();
         if (!actor || !isAdminUser(actor) || !pendingExpelUserId) return;
         const target = state.users.find((u) => u.id === pendingExpelUserId);
-        state.users = state.users.filter((u) => u.id !== pendingExpelUserId);
-        if (state.sessionUserId === pendingExpelUserId) state.sessionUserId = null;
+        const targetId = pendingExpelUserId;
+
+        try {
+          if (typeof window.adminBorrarPerfilAurwarts === "function") {
+            await window.adminBorrarPerfilAurwarts(targetId);
+          }
+        } catch (_err) {
+          // Respaldo local si no coincide con sesión Auth
+        }
+
+        state.users = state.users.filter((u) => u.id !== targetId);
+        state.history = state.history.filter((h) => h.targetUserId !== targetId);
+        if (state.sessionUserId === targetId) state.sessionUserId = null;
         pendingExpelUserId = null;
         saveState(state);
         document.getElementById("confirm-modal").classList.remove("open");
         render();
-        toast(target ? `${target.character} fue expulsado/a.` : "Integrante expulsado/a.");
+        toast(target ? `${target.character} fue expulsado/a y su cuenta/personaje quedó eliminado.` : "Integrante expulsado/a.");
       });
 
       // Pestañas Admin
@@ -1172,10 +1235,17 @@
       render();
     })();
   </script>
-<script type="module">
+
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getAuth } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC-OqLamTyUsfEaEHt79r8Akj801IKPac0",
@@ -1187,101 +1257,65 @@
       measurementId: "G-SFJ1B3MH3C"
     };
 
+    const ADMIN_EMAILS = [
+      "malfoyblackdracia@gmail.com",
+      "lunavddz@gmail.com",
+      "musicaenvivo275@gmail.com"
+    ];
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    window.firebaseAuth = auth;
+    window.firebaseDb = db;
+
+    window.esAdminAurwarts = function (user = auth.currentUser) {
+      return Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+    };
+
+    window.aurwartsSyncUserToFirestore = async function (profile) {
+      const uid = auth.currentUser?.uid || profile?.id;
+      if (!uid || !profile) return;
+      await setDoc(doc(db, "users", uid), {
+        email: profile.email || "",
+        username: profile.username || "",
+        character: profile.character || "",
+        house: profile.house || "Gryffindor",
+        role: profile.role || "member",
+        points: Number(profile.points || 0)
+      }, { merge: true });
+    };
+
+    window.borrarMiPerfilAurwarts = async function (fallbackUid) {
+      const targetUid = auth.currentUser?.uid || fallbackUid;
+      if (!targetUid) throw new Error("No hay perfil para borrar.");
+      await deleteDoc(doc(db, "users", targetUid));
+      if (typeof window.mostrarPantallaCrearPersonaje === "function") {
+        window.mostrarPantallaCrearPersonaje();
+      }
+    };
+
+    window.adminBorrarPerfilAurwarts = async function (targetUid) {
+      if (!targetUid) throw new Error("Falta el UID del usuario a borrar.");
+      await deleteDoc(doc(db, "users", targetUid));
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (!snap.exists()) {
+          if (typeof window.mostrarPantallaCrearPersonaje === "function") {
+            window.mostrarPantallaCrearPersonaje();
+          }
+        } else if (typeof window.mostrarPantallaPrincipal === "function") {
+          window.mostrarPantallaPrincipal(snap.data());
+        }
+      } catch (err) {
+        console.error("Error verificando perfil en Firestore:", err);
+      }
+    });
   </script>
 </body>
-  <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import {
-    getAuth,
-    onAuthStateChanged
-  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-  import {
-    getFirestore,
-    doc,
-    getDoc,
-    deleteDoc
-  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyC-OqLamTyUsfEaEHt79r8Akj801IKPac0",
-    authDomain: "aurwarts.firebaseapp.com",
-    projectId: "aurwarts",
-    storageBucket: "aurwarts.firebasestorage.app",
-    messagingSenderId: "856688821708",
-    appId: "1:856688821708:web:d41496f81cfc6251520969",
-    measurementId: "G-SFJ1B3MH3C"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
-  // Correos de los 3 administradores/directores
-  const ADMIN_EMAILS = [
-    "malfoyblackdracia@gmail.com",
-    "lunavddz@gmail.com",
-    "musicaenvivo275@gmail.com"
-  ];
-
-  // Hacemos disponibles estas variables y funciones para el resto de tu index.html
-  window.firebaseAuth = auth;
-  window.firebaseDb = db;
-
-  window.esAdminAurwarts = function (user = auth.currentUser) {
-    return Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
-  };
-
-  // Detecta al entrar si el usuario ya tiene perfil o si debe crear personaje desde cero
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) return;
-
-    try {
-      const userSnap = await getDoc(doc(db, "users", user.uid));
-
-      if (!userSnap.exists()) {
-        // Es nuevo o su cuenta anterior fue eliminada/reiniciada -> empieza de cero
-        console.log("Usuario sin perfil activo en Firestore. Listo para crear personaje desde cero.");
-        if (typeof window.mostrarPantallaCrearPersonaje === "function") {
-          window.mostrarPantallaCrearPersonaje();
-        }
-      } else {
-        // Tiene perfil activo en Firestore
-        const datos = userSnap.data();
-        console.log("Perfil cargado desde Firestore:", datos);
-        if (typeof window.mostrarPantallaPrincipal === "function") {
-          window.mostrarPantallaPrincipal(datos);
-        }
-      }
-    } catch (error) {
-      console.error("Error verificando perfil en Firestore:", error);
-    }
-  });
-
-  // 1) Para que el MISMO usuario borre su cuenta y libere su personaje
-  window.borrarMiPerfilAurwarts = async function () {
-    const user = auth.currentUser;
-    if (!user) throw new Error("No hay sesión iniciada.");
-
-    await deleteDoc(doc(db, "users", user.uid));
-    console.log("Tu perfil fue eliminado y tu personaje quedó libre.");
-    if (typeof window.mostrarPantallaCrearPersonaje === "function") {
-      window.mostrarPantallaCrearPersonaje();
-    }
-  };
-
-  // 2) Para que un ADMIN borre la cuenta/personaje de otra persona y lo deje libre
-  window.adminBorrarPerfilAurwarts = async function (targetUid) {
-    const user = auth.currentUser;
-    if (!window.esAdminAurwarts(user)) {
-      throw new Error("Solo los administradores/directores pueden borrar cuentas.");
-    }
-    if (!targetUid) throw new Error("Falta el UID del usuario a borrar.");
-
-    await deleteDoc(doc(db, "users", targetUid));
-    console.log("Perfil eliminado por dirección. Personaje liberado:", targetUid);
-  };
-</script>
 </html>
