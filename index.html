@@ -1192,4 +1192,96 @@
     const db = getFirestore(app);
   </script>
 </body>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    deleteDoc
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC-OqLamTyUsfEaEHt79r8Akj801IKPac0",
+    authDomain: "aurwarts.firebaseapp.com",
+    projectId: "aurwarts",
+    storageBucket: "aurwarts.firebasestorage.app",
+    messagingSenderId: "856688821708",
+    appId: "1:856688821708:web:d41496f81cfc6251520969",
+    measurementId: "G-SFJ1B3MH3C"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Correos de los 3 administradores/directores
+  const ADMIN_EMAILS = [
+    "malfoyblackdracia@gmail.com",
+    "lunavddz@gmail.com",
+    "musicaenvivo275@gmail.com"
+  ];
+
+  // Hacemos disponibles estas variables y funciones para el resto de tu index.html
+  window.firebaseAuth = auth;
+  window.firebaseDb = db;
+
+  window.esAdminAurwarts = function (user = auth.currentUser) {
+    return Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+  };
+
+  // Detecta al entrar si el usuario ya tiene perfil o si debe crear personaje desde cero
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+
+    try {
+      const userSnap = await getDoc(doc(db, "users", user.uid));
+
+      if (!userSnap.exists()) {
+        // Es nuevo o su cuenta anterior fue eliminada/reiniciada -> empieza de cero
+        console.log("Usuario sin perfil activo en Firestore. Listo para crear personaje desde cero.");
+        if (typeof window.mostrarPantallaCrearPersonaje === "function") {
+          window.mostrarPantallaCrearPersonaje();
+        }
+      } else {
+        // Tiene perfil activo en Firestore
+        const datos = userSnap.data();
+        console.log("Perfil cargado desde Firestore:", datos);
+        if (typeof window.mostrarPantallaPrincipal === "function") {
+          window.mostrarPantallaPrincipal(datos);
+        }
+      }
+    } catch (error) {
+      console.error("Error verificando perfil en Firestore:", error);
+    }
+  });
+
+  // 1) Para que el MISMO usuario borre su cuenta y libere su personaje
+  window.borrarMiPerfilAurwarts = async function () {
+    const user = auth.currentUser;
+    if (!user) throw new Error("No hay sesión iniciada.");
+
+    await deleteDoc(doc(db, "users", user.uid));
+    console.log("Tu perfil fue eliminado y tu personaje quedó libre.");
+    if (typeof window.mostrarPantallaCrearPersonaje === "function") {
+      window.mostrarPantallaCrearPersonaje();
+    }
+  };
+
+  // 2) Para que un ADMIN borre la cuenta/personaje de otra persona y lo deje libre
+  window.adminBorrarPerfilAurwarts = async function (targetUid) {
+    const user = auth.currentUser;
+    if (!window.esAdminAurwarts(user)) {
+      throw new Error("Solo los administradores/directores pueden borrar cuentas.");
+    }
+    if (!targetUid) throw new Error("Falta el UID del usuario a borrar.");
+
+    await deleteDoc(doc(db, "users", targetUid));
+    console.log("Perfil eliminado por dirección. Personaje liberado:", targetUid);
+  };
+</script>
 </html>
