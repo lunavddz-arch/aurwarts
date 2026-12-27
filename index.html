@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <style>
+    /* Paleta y tokens visuales de AURWARTS */
     :root {
       --bg-void: #060405;
       --bg-velvet: #14070b;
@@ -28,6 +29,7 @@
       --radius-sm: 10px;
     }
 
+    /* Acentos dinámicos según la casa del usuario autenticado */
     [data-house="Gryffindor"] { --accent: #eab308; }
     [data-house="Slytherin"]  { --accent: #22c55e; }
     [data-house="Ravenclaw"]  { --accent: #38bdf8; }
@@ -499,7 +501,7 @@
 
       <section class="panel mt-24">
         <h3>Copa de las Casas</h3>
-        <p class="muted" id="public-standings-summary">Presiona cualquier casa para ver el ranking de sus integrantes de mayor a menor.</p>
+        <p class="muted" id="public-standings-summary">Cada casa inicia en 0 y suma exactamente los puntos de sus integrantes activos.</p>
         <div class="houses-grid" id="public-houses"></div>
         <div class="house-detail-box hidden" id="public-house-detail"></div>
       </section>
@@ -597,7 +599,7 @@
     </section>
   </div>
 
-  <!-- MODALES -->
+  <!-- MODAL PUNTOS -->
   <div id="points-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3 id="points-modal-title">Modificar Puntos</h3>
@@ -618,6 +620,7 @@
     </div>
   </div>
 
+  <!-- MODAL USUARIO -->
   <div id="username-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Cambiar Nombre de Usuario</h3>
@@ -634,6 +637,7 @@
     </div>
   </div>
 
+  <!-- MODAL EXPULSIÓN -->
   <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Confirmar Expulsión</h3>
@@ -672,7 +676,13 @@
       function loadState() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return { ...memoryState };
+          if (!raw) {
+            return {
+              users: [...memoryState.users],
+              history: [...memoryState.history],
+              sessionUserId: memoryState.sessionUserId
+            };
+          }
           const parsed = JSON.parse(raw);
           memoryState = {
             users: Array.isArray(parsed.users) ? parsed.users : [],
@@ -728,7 +738,6 @@
         toast._t = setTimeout(() => { el.style.display = "none"; }, 3400);
       }
 
-      // Sincronización remota desde Firestore onSnapshot
       window.aurwartsApplyRemoteUsers = function (remoteUsers, authUid) {
         const previousSession = authUid || state.sessionUserId;
         state.users = remoteUsers.map((ru) => ({
@@ -775,14 +784,14 @@
         saveState(state);
         document.body.removeAttribute("data-house");
         render();
-        toast("Sesión cerrada. Tu cuenta sigue activa en Aurwarts.");
+        toast("Sesión cerrada.");
       }
 
       async function deleteOwnAccount() {
         const user = getCurrentUser();
         if (!user) return;
         const ok = window.confirm(
-          `¿Seguro que quieres ELIMINAR COMPLETAMENTE tu cuenta (${user.character})? Se borrará tu perfil, tus puntos y tu personaje quedará libre.`
+          `¿Seguro que quieres ELIMINAR COMPLETAMENTE tu cuenta (${user.character})? Se borrará tu perfil y tus puntos.`
         );
         if (!ok) return;
 
@@ -824,8 +833,8 @@
         const totalMembers = state.users.length;
         const top = ranking[0];
         const summary = totalMembers
-          ? `Liderando: ${top.emoji} ${top.name} (${top.total} pts · ${top.count} integrantes) · Total en academia: ${totalMembers} integrante(s). Presiona una casa para ver su ranking.`
-          : "Sin integrantes registrados todavía. Cada casa inicia en 0 pts.";
+          ? `Liderando: ${top.emoji} ${top.name} (${top.total} pts · ${top.count} integrantes) · Total en academia: ${totalMembers}. Presiona una casa para ver su ranking.`
+          : "Cada casa inicia en 0 y suma exactamente los puntos de sus integrantes activos.";
         ["public-standings-summary", "admin-standings-summary"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.textContent = summary;
@@ -907,10 +916,8 @@
         el.innerHTML = `
           <span class="badge">${escapeHtml(user.character)} (@${escapeHtml(user.username)}) · ${escapeHtml(roleLabel)}</span>
           <button id="btn-logout" type="button" class="sm">Salir</button>
-          <button id="btn-header-delete-account" type="button" class="sm danger">Eliminar mi cuenta</button>
         `;
         document.getElementById("btn-logout").addEventListener("click", logoutCurrentUser);
-        document.getElementById("btn-header-delete-account").addEventListener("click", deleteOwnAccount);
       }
 
       async function applyPointsDelta(target, actor, delta, reason) {
@@ -977,7 +984,7 @@
         tbody.innerHTML = state.users.length
           ? state.users.map((u) => {
               const admin = isAdminUser(u);
-              const isSelf = u.id === user.id;
+              const canExpel = u.id !== user.id;
               const meta = getHouseMeta(u.house);
               return `
                 <tr>
@@ -992,7 +999,7 @@
                       <button class="sm" data-quick="${escapeHtml(u.id)}:10" type="button">+10</button>
                       <button class="sm" data-quick="${escapeHtml(u.id)}:-10" type="button">-10</button>
                       <button class="sm" data-pts="${escapeHtml(u.id)}" type="button">Ajustar</button>
-                      ${!isSelf ? `<button class="sm danger" data-expel="${escapeHtml(u.id)}" type="button">Expulsar</button>` : `<span class="muted">Tu perfil</span>`}
+                      ${canExpel ? `<button class="sm danger" data-expel="${escapeHtml(u.id)}" type="button">Expulsar</button>` : ""}
                     </div>
                   </td>
                 </tr>
@@ -1025,9 +1032,8 @@
           const isSelected = selectedHouseName === h.name;
           return `
             <div class="house-card clickable ${isSelected ? "selected" : ""}" data-house-select="${escapeHtml(h.name)}" style="--house-color:${h.color};">
-              <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)}</div>
-              <div class="house-score">${sum}</div>
-              <div class="house-count">${members.length} integrante(s) · Clic para ver ranking</div>
+              <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)} (${sum} pts)</div>
+              <div class="house-count" style="margin-top:7px;">${members.length} integrante(s) · Clic para ver ranking</div>
             </div>
           `;
         }).join("");
@@ -1135,7 +1141,6 @@
         document.getElementById("login-form").classList.add("hidden");
       });
 
-      // Registro con Firebase Auth + Firestore
       document.getElementById("register-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
@@ -1195,7 +1200,6 @@
         }
       });
 
-      // Login con Firebase Auth (o respaldo local si el usuario es antiguo)
       document.getElementById("login-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
@@ -1226,9 +1230,7 @@
               render();
               toast(`Sesión iniciada como ${existing?.character || emailToUse}.`);
               return;
-            } catch (_authErr) {
-              // Continúa al respaldo local si aún no existía en Auth
-            }
+            } catch (_authErr) {}
           }
 
           const found = state.users.find(
@@ -1334,7 +1336,7 @@
         const meta = getHouseMeta(target.house);
         pendingExpelUserId = userId;
         document.getElementById("confirm-text").textContent =
-          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Se eliminará su cuenta, su historial y sus ${Number(target.points || 0)} puntos.`;
+          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Sus ${Number(target.points || 0)} puntos saldrán de la casa al instante.`;
         document.getElementById("confirm-modal").classList.add("open");
       }
 
@@ -1422,6 +1424,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-analytics.js";
     import {
       getAuth,
       onAuthStateChanged,
@@ -1443,7 +1446,7 @@
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyC-OqLamTyUsfEaEHt79r8Akj801IKPac0",
+      apiKey: "AIzaSyC-OqLamTyUsfEaEHt79r8Akj8O1IKPac0",
       authDomain: "aurwarts.firebaseapp.com",
       projectId: "aurwarts",
       storageBucket: "aurwarts.firebasestorage.app",
@@ -1459,15 +1462,12 @@
     ];
 
     const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_e) {}
     const auth = getAuth(app);
     const db = getFirestore(app);
 
     window.firebaseAuth = auth;
     window.firebaseDb = db;
-
-    window.esAdminAurwarts = function (user = auth.currentUser) {
-      return Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
-    };
 
     window.aurwartsRegisterAuth = (email, password) =>
       createUserWithEmailAndPassword(auth, email, password);
@@ -1526,9 +1526,7 @@
             window.aurwartsApplyRemoteUsers(list, user.uid);
           }
         },
-        (err) => {
-          console.error("Error escuchando Firestore users:", err);
-        }
+        (err) => console.error("Error escuchando Firestore users:", err)
       );
 
       unsubscribeHistory = onSnapshot(
@@ -1539,9 +1537,7 @@
             window.aurwartsApplyRemoteHistory(items);
           }
         },
-        (err) => {
-          console.error("Error escuchando Firestore history:", err);
-        }
+        (err) => console.error("Error escuchando Firestore history:", err)
       );
     });
   </script>
