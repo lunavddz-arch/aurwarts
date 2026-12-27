@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <style>
-    /* Paleta y tokens visuales de AURWARTS */
     :root {
       --bg-void: #060405;
       --bg-velvet: #14070b;
@@ -29,7 +28,6 @@
       --radius-sm: 10px;
     }
 
-    /* Acentos dinámicos según la casa del usuario autenticado */
     [data-house="Gryffindor"] { --accent: #eab308; }
     [data-house="Slytherin"]  { --accent: #22c55e; }
     [data-house="Ravenclaw"]  { --accent: #38bdf8; }
@@ -208,6 +206,8 @@
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
 
+    .house-card.clickable { cursor: pointer; }
+
     .house-card::before {
       content: "";
       position: absolute;
@@ -219,6 +219,10 @@
     }
 
     .house-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+    .house-card.selected {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(242, 213, 114, 0.28);
+    }
 
     .house-name {
       font-family: "Cinzel", Georgia, serif;
@@ -237,6 +241,38 @@
     }
 
     .house-count { font-size: 12px; color: var(--ink-muted); }
+
+    .house-leader-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-bright);
+    }
+
+    .house-detail-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 7, 9, 0.85);
+      border: 1px solid var(--gold-dim);
+    }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(28, 12, 18, 0.65);
+      border: 1px solid rgba(212, 175, 55, 0.16);
+      margin-top: 8px;
+      font-size: 13px;
+    }
 
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 
@@ -432,7 +468,7 @@
 
           <form id="register-form" class="hidden">
             <div class="field">
-              <label for="reg-email">Correo electrónico (cualquier correo es válido)</label>
+              <label for="reg-email">Correo electrónico</label>
               <input id="reg-email" type="email" required placeholder="estudiante@correo.com" />
             </div>
             <div class="field">
@@ -445,7 +481,7 @@
             </div>
             <div class="field">
               <label for="reg-pass">Contraseña</label>
-              <input id="reg-pass" type="password" required minlength="4" placeholder="Mínimo 4 caracteres" />
+              <input id="reg-pass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" />
             </div>
             <div class="field">
               <label for="reg-house">Casa de Aurwarts</label>
@@ -463,8 +499,9 @@
 
       <section class="panel mt-24">
         <h3>Copa de las Casas</h3>
-        <p class="muted">Cada casa inicia en 0 y suma exactamente los puntos de sus integrantes activos.</p>
+        <p class="muted" id="public-standings-summary">Presiona cualquier casa para ver el ranking de sus integrantes de mayor a menor.</p>
         <div class="houses-grid" id="public-houses"></div>
+        <div class="house-detail-box hidden" id="public-house-detail"></div>
       </section>
     </section>
 
@@ -474,6 +511,7 @@
         <h2>Copa de las Casas — Vista de Integrante</h2>
         <p class="muted" id="member-subtitle"></p>
         <div class="houses-grid" id="member-houses"></div>
+        <div class="house-detail-box hidden" id="member-house-detail"></div>
       </div>
 
       <div class="grid-2 mt-24">
@@ -498,7 +536,7 @@
     <section id="admin-view" class="hidden">
       <div class="panel">
         <h2>Salón de la Dirección — Panel Admin</h2>
-        <p class="muted">Control total de puntos, división por casa, expulsiones, historial global y permisos.</p>
+        <p class="muted" id="admin-standings-summary">Control total de puntos, división por casa, expulsiones, historial global y permisos.</p>
         <div class="houses-grid" id="admin-houses"></div>
       </div>
 
@@ -530,7 +568,9 @@
         </div>
 
         <div id="apanel-byhouse" class="hidden">
+          <p class="muted">Presiona una casa para ver todos sus integrantes ordenados de mayor a menor puntaje.</p>
           <div class="houses-grid" id="admin-house-divisions"></div>
+          <div class="house-detail-box hidden" id="admin-house-detail"></div>
         </div>
 
         <div id="apanel-history" class="hidden">
@@ -557,7 +597,7 @@
     </section>
   </div>
 
-  <!-- MODAL PUNTOS -->
+  <!-- MODALES -->
   <div id="points-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3 id="points-modal-title">Modificar Puntos</h3>
@@ -578,7 +618,6 @@
     </div>
   </div>
 
-  <!-- MODAL USUARIO -->
   <div id="username-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Cambiar Nombre de Usuario</h3>
@@ -595,7 +634,6 @@
     </div>
   </div>
 
-  <!-- MODAL EXPULSIÓN -->
   <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Confirmar Expulsión</h3>
@@ -613,14 +651,12 @@
     (function () {
       "use strict";
 
-      // Lista blanca de administradores automáticos
       const ADMIN_EMAILS = [
         "malfoyblackdracia@gmail.com",
         "lunavddz@gmail.com",
         "musicaenvivo275@gmail.com"
       ];
 
-      // Casas oficiales con su animal emblemático
       const HOUSES = [
         { name: "Gryffindor", animal: "León",      emoji: "🦁", color: "#eab308" },
         { name: "Slytherin",  animal: "Serpiente", emoji: "🐍", color: "#22c55e" },
@@ -630,19 +666,13 @@
       const HOUSE_NAMES = HOUSES.map((h) => h.name);
       const STORAGE_KEY = "aurwarts_royal_v1";
 
-      // Respaldo seguro en memoria si localStorage está bloqueado
       let memoryState = { users: [], history: [], sessionUserId: null };
+      let selectedHouseName = null;
 
       function loadState() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            return {
-              users: [...memoryState.users],
-              history: [...memoryState.history],
-              sessionUserId: memoryState.sessionUserId
-            };
-          }
+          if (!raw) return { ...memoryState };
           const parsed = JSON.parse(raw);
           memoryState = {
             users: Array.isArray(parsed.users) ? parsed.users : [],
@@ -663,9 +693,7 @@
         };
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryState));
-        } catch (_err) {
-          // Respaldo en memoria activo
-        }
+        } catch (_err) {}
       }
 
       let state = loadState();
@@ -700,8 +728,49 @@
         toast._t = setTimeout(() => { el.style.display = "none"; }, 3400);
       }
 
-      // Cerrar sesión (la cuenta sigue existiendo y viéndose en la academia)
-      function logoutCurrentUser() {
+      // Sincronización remota desde Firestore onSnapshot
+      window.aurwartsApplyRemoteUsers = function (remoteUsers, authUid) {
+        const previousSession = authUid || state.sessionUserId;
+        state.users = remoteUsers.map((ru) => ({
+          id: ru.id,
+          email: norm(ru.email),
+          username: norm(ru.username || ru.id),
+          character: ru.character || ru.email || ru.id,
+          password: ru.password || "",
+          house: HOUSE_NAMES.includes(ru.house) ? ru.house : "Gryffindor",
+          role: isWhitelistedAdmin(ru.email) ? "admin" : (ru.role || "member"),
+          points: Number(ru.points || 0)
+        }));
+        if (authUid && state.users.some((u) => u.id === authUid)) {
+          state.sessionUserId = authUid;
+        } else if (previousSession && !state.users.some((u) => u.id === previousSession)) {
+          state.sessionUserId = null;
+        }
+        saveState(state);
+        render();
+      };
+
+      window.aurwartsApplyRemoteHistory = function (remoteHistory) {
+        state.history = remoteHistory.map((h) => ({
+          id: h.id,
+          targetUserId: h.targetUserId || "",
+          targetCharacter: h.targetCharacter || "",
+          house: h.house || "Gryffindor",
+          delta: Number(h.delta || 0),
+          reason: h.reason || "",
+          byCharacter: h.byCharacter || "Dirección",
+          date: h.date || ""
+        }));
+        saveState(state);
+        render();
+      };
+
+      async function logoutCurrentUser() {
+        try {
+          if (typeof window.aurwartsSignOutAuth === "function") {
+            await window.aurwartsSignOutAuth();
+          }
+        } catch (_err) {}
         state.sessionUserId = null;
         saveState(state);
         document.body.removeAttribute("data-house");
@@ -709,12 +778,11 @@
         toast("Sesión cerrada. Tu cuenta sigue activa en Aurwarts.");
       }
 
-      // Eliminar completamente la PROPIA cuenta (tanto para miembros como para admins)
       async function deleteOwnAccount() {
         const user = getCurrentUser();
         if (!user) return;
         const ok = window.confirm(
-          `¿Seguro que quieres ELIMINAR COMPLETAMENTE tu cuenta (${user.character})? Se borrará tu perfil, tus puntos y tu personaje quedará libre para empezar desde cero.`
+          `¿Seguro que quieres ELIMINAR COMPLETAMENTE tu cuenta (${user.character})? Se borrará tu perfil, tus puntos y tu personaje quedará libre.`
         );
         if (!ok) return;
 
@@ -722,9 +790,10 @@
           if (typeof window.borrarMiPerfilAurwarts === "function") {
             await window.borrarMiPerfilAurwarts(user.id);
           }
-        } catch (_err) {
-          // Si no hay sesión Auth activa aún, se limpia el perfil local igualmente
-        }
+          if (typeof window.aurwartsDeleteUserAuth === "function") {
+            await window.aurwartsDeleteUserAuth();
+          }
+        } catch (_err) {}
 
         state.users = state.users.filter((u) => u.id !== user.id);
         state.history = state.history.filter((h) => h.targetUserId !== user.id);
@@ -732,7 +801,7 @@
         saveState(state);
         document.body.removeAttribute("data-house");
         render();
-        toast("Tu cuenta fue eliminada completamente y tu personaje quedó libre.");
+        toast("Tu cuenta fue eliminada completamente.");
       }
 
       function computeHouseTotals() {
@@ -744,20 +813,87 @@
             counts[u.house] += 1;
           }
         }
-        return { totals, counts };
+        const ranking = [...HOUSES]
+          .map((h) => ({ ...h, total: totals[h.name], count: counts[h.name] }))
+          .sort((a, b) => b.total - a.total || b.count - a.count);
+        return { totals, counts, ranking };
       }
 
-      function renderHousesInto(containerId) {
+      function updateStandingsSummaries() {
+        const { ranking } = computeHouseTotals();
+        const totalMembers = state.users.length;
+        const top = ranking[0];
+        const summary = totalMembers
+          ? `Liderando: ${top.emoji} ${top.name} (${top.total} pts · ${top.count} integrantes) · Total en academia: ${totalMembers} integrante(s). Presiona una casa para ver su ranking.`
+          : "Sin integrantes registrados todavía. Cada casa inicia en 0 pts.";
+        ["public-standings-summary", "admin-standings-summary"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = summary;
+        });
+      }
+
+      function renderHouseDetail(detailId, houseName) {
+        const box = document.getElementById(detailId);
+        if (!box) return;
+        if (!houseName || !HOUSE_NAMES.includes(houseName)) {
+          box.classList.add("hidden");
+          box.innerHTML = "";
+          return;
+        }
+        const meta = getHouseMeta(houseName);
+        const members = state.users
+          .filter((u) => u.house === houseName)
+          .sort((a, b) => Number(b.points || 0) - Number(a.points || 0) || String(a.character).localeCompare(String(b.character)));
+        const sum = members.reduce((acc, m) => acc + Number(m.points || 0), 0);
+
+        box.classList.remove("hidden");
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3>${escapeHtml(meta.emoji)} ${escapeHtml(meta.name)} — Ranking de Integrantes</h3>
+            <span class="badge">${members.length} integrante(s) · ${sum} pts totales</span>
+          </div>
+          ${members.length
+            ? members.map((m, idx) => `
+                <div class="rank-row">
+                  <div>
+                    <strong>#${idx + 1} ${escapeHtml(m.character)}</strong>
+                    <span class="muted">(@${escapeHtml(m.username)})</span>
+                  </div>
+                  <div class="${Number(m.points || 0) < 0 ? "neg" : "pos"}">${Number(m.points || 0)} pts</div>
+                </div>
+              `).join("")
+            : `<p class="muted" style="margin-top:8px;">Aún no hay integrantes en ${escapeHtml(meta.name)}.</p>`}
+        `;
+      }
+
+      function renderHousesInto(containerId, detailId) {
         const el = document.getElementById(containerId);
         if (!el) return;
-        const { totals, counts } = computeHouseTotals();
-        el.innerHTML = HOUSES.map((h) => `
-          <div class="house-card" style="--house-color:${h.color};">
-            <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)}</div>
-            <div class="house-score">${totals[h.name]}</div>
-            <div class="house-count">${counts[h.name]} integrante(s) activo(s)</div>
-          </div>
-        `).join("");
+        const { totals, counts, ranking } = computeHouseTotals();
+        const leaderName = state.users.length ? ranking[0].name : null;
+
+        el.innerHTML = HOUSES.map((h) => {
+          const isLeader = leaderName === h.name;
+          const isSelected = selectedHouseName === h.name;
+          return `
+            <div class="house-card clickable ${isSelected ? "selected" : ""}" data-house-select="${escapeHtml(h.name)}" style="--house-color:${h.color};">
+              <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)}</div>
+              <div class="house-score">${totals[h.name]}</div>
+              <div class="house-count">${counts[h.name]} integrante(s) activo(s) · Clic para ver ranking</div>
+              ${isLeader ? `<div class="house-leader-pill">👑 1.º Lugar</div>` : ""}
+            </div>
+          `;
+        }).join("");
+
+        el.querySelectorAll("[data-house-select]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const hName = card.getAttribute("data-house-select");
+            selectedHouseName = selectedHouseName === hName ? null : hName;
+            render();
+          });
+        });
+
+        renderHouseDetail(detailId, selectedHouseName);
       }
 
       function renderHeader(user) {
@@ -777,10 +913,10 @@
         document.getElementById("btn-header-delete-account").addEventListener("click", deleteOwnAccount);
       }
 
-      function applyPointsDelta(target, actor, delta, reason) {
+      async function applyPointsDelta(target, actor, delta, reason) {
         if (!actor || !isAdminUser(actor) || !target) return;
         target.points = Number(target.points || 0) + delta;
-        state.history.unshift({
+        const entry = {
           id: "h_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
           targetUserId: target.id,
           targetCharacter: target.character,
@@ -789,20 +925,28 @@
           reason,
           byCharacter: actor.character,
           date: new Date().toLocaleString()
-        });
+        };
+        state.history.unshift(entry);
         saveState(state);
-        if (typeof window.aurwartsSyncUserToFirestore === "function") {
-          window.aurwartsSyncUserToFirestore(target).catch(() => {});
-        }
+
+        try {
+          if (typeof window.aurwartsSyncUserToFirestore === "function") {
+            await window.aurwartsSyncUserToFirestore(target);
+          }
+          if (typeof window.aurwartsSyncHistoryToFirestore === "function") {
+            await window.aurwartsSyncHistoryToFirestore(entry);
+          }
+        } catch (_err) {}
+
         render();
         toast(`${delta >= 0 ? "+" : ""}${delta} pts para ${target.character}.`);
       }
 
       function renderMemberView(user) {
         const meta = getHouseMeta(user.house);
-        renderHousesInto("member-houses");
+        renderHousesInto("member-houses", "member-house-detail");
         document.getElementById("member-subtitle").textContent =
-          `Casa ${meta.emoji} ${user.house} (${meta.animal}) · Solo ves los totales de las casas, tu puntaje y tu historial.`;
+          `Casa ${meta.emoji} ${user.house} (${meta.animal}) · Totales, conteo y ranking por casa sincronizados.`;
         document.getElementById("member-profile").innerHTML = `
           <p><strong>Personaje:</strong> ${escapeHtml(user.character)}</p>
           <p><strong>Usuario:</strong> @${escapeHtml(user.username)}</p>
@@ -826,7 +970,7 @@
       }
 
       function renderAdminView(user) {
-        renderHousesInto("admin-houses");
+        renderHousesInto("admin-houses", null);
         document.getElementById("whitelist-text").textContent = ADMIN_EMAILS.join(", ");
 
         const tbody = document.getElementById("admin-members-tbody");
@@ -878,15 +1022,24 @@
         divEl.innerHTML = HOUSES.map((h) => {
           const members = state.users.filter((u) => u.house === h.name);
           const sum = members.reduce((acc, m) => acc + Number(m.points || 0), 0);
+          const isSelected = selectedHouseName === h.name;
           return `
-            <div class="house-card" style="--house-color:${h.color};">
-              <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)} (${sum} pts)</div>
-              ${members.length
-                ? members.map((m) => `<div class="house-count" style="margin-top:7px;">• ${escapeHtml(m.character)} (@${escapeHtml(m.username)}) — <strong>${Number(m.points || 0)}</strong> pts</div>`).join("")
-                : `<div class="house-count" style="margin-top:7px;">Sin integrantes.</div>`}
+            <div class="house-card clickable ${isSelected ? "selected" : ""}" data-house-select="${escapeHtml(h.name)}" style="--house-color:${h.color};">
+              <div class="house-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)} · ${escapeHtml(h.animal)}</div>
+              <div class="house-score">${sum}</div>
+              <div class="house-count">${members.length} integrante(s) · Clic para ver ranking</div>
             </div>
           `;
         }).join("");
+
+        divEl.querySelectorAll("[data-house-select]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const hName = card.getAttribute("data-house-select");
+            selectedHouseName = selectedHouseName === hName ? null : hName;
+            render();
+          });
+        });
+        renderHouseDetail("admin-house-detail", selectedHouseName);
 
         const histEl = document.getElementById("admin-history");
         histEl.innerHTML = state.history.length
@@ -923,14 +1076,16 @@
         }).join("");
 
         permsTbody.querySelectorAll("[data-toggle-role]").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", async () => {
             const target = state.users.find((u) => u.id === btn.getAttribute("data-toggle-role"));
             if (!target || isWhitelistedAdmin(target.email)) return;
             target.role = isAdminUser(target) ? "member" : "admin";
             saveState(state);
-            if (typeof window.aurwartsSyncUserToFirestore === "function") {
-              window.aurwartsSyncUserToFirestore(target).catch(() => {});
-            }
+            try {
+              if (typeof window.aurwartsSyncUserToFirestore === "function") {
+                await window.aurwartsSyncUserToFirestore(target);
+              }
+            } catch (_err) {}
             render();
             toast(`Permisos actualizados para ${target.character}.`);
           });
@@ -938,6 +1093,7 @@
       }
 
       function render() {
+        updateStandingsSummaries();
         const user = getCurrentUser();
         renderHeader(user);
 
@@ -951,7 +1107,7 @@
 
         if (!user) {
           authView.classList.remove("hidden");
-          renderHousesInto("public-houses");
+          renderHousesInto("public-houses", "public-house-detail");
           return;
         }
 
@@ -965,7 +1121,6 @@
         }
       }
 
-      // Pestañas de acceso
       document.getElementById("tab-login").addEventListener("click", () => {
         document.getElementById("tab-login").classList.add("active");
         document.getElementById("tab-register").classList.remove("active");
@@ -980,8 +1135,8 @@
         document.getElementById("login-form").classList.add("hidden");
       });
 
-      // Registro
-      document.getElementById("register-form").addEventListener("submit", (e) => {
+      // Registro con Firebase Auth + Firestore
+      document.getElementById("register-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
           const email = norm(document.getElementById("reg-email").value);
@@ -990,8 +1145,8 @@
           const password = document.getElementById("reg-pass").value;
           const house = document.getElementById("reg-house").value;
 
-          if (!email || !username || !character || password.length < 4 || !HOUSE_NAMES.includes(house)) {
-            toast("Completa todos los campos correctamente.");
+          if (!email || !username || !character || password.length < 6 || !HOUSE_NAMES.includes(house)) {
+            toast("Completa todos los campos (contraseña mín. 6 caracteres).");
             return;
           }
           if (state.users.some((u) => norm(u.email) === email)) {
@@ -1007,39 +1162,77 @@
             return;
           }
 
+          let uid = "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+          if (typeof window.aurwartsRegisterAuth === "function") {
+            const cred = await window.aurwartsRegisterAuth(email, password);
+            uid = cred.user.uid;
+          }
+
           const newUser = {
-            id: "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            id: uid,
             email,
             username,
             character,
-            password,
+            password: "",
             house,
             role: isWhitelistedAdmin(email) ? "admin" : "member",
             points: 0
           };
 
-          state.users.push(newUser);
+          state.users = state.users.filter((u) => u.id !== uid).concat(newUser);
           state.sessionUserId = newUser.id;
           saveState(state);
+
           if (typeof window.aurwartsSyncUserToFirestore === "function") {
-            window.aurwartsSyncUserToFirestore(newUser).catch(() => {});
+            await window.aurwartsSyncUserToFirestore(newUser);
           }
+
           e.target.reset();
           render();
           toast(`Bienvenido/a a Aurwarts, ${character}.`);
-        } catch (_err) {
-          toast("No se pudo completar el registro.");
+        } catch (err) {
+          toast(err?.message || "No se pudo completar el registro.");
         }
       });
 
-      // Login por correo o nombre de usuario
-      document.getElementById("login-form").addEventListener("submit", (e) => {
+      // Login con Firebase Auth (o respaldo local si el usuario es antiguo)
+      document.getElementById("login-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
-          const id = norm(document.getElementById("login-id").value);
+          const rawId = document.getElementById("login-id").value.trim();
+          const id = norm(rawId);
           const password = document.getElementById("login-pass").value;
+
+          let emailToUse = id;
+          if (!id.includes("@")) {
+            const match = state.users.find((u) => norm(u.username) === id);
+            if (match) emailToUse = match.email;
+          }
+
+          if (emailToUse.includes("@") && typeof window.aurwartsLoginAuth === "function") {
+            try {
+              const cred = await window.aurwartsLoginAuth(emailToUse, password);
+              state.sessionUserId = cred.user.uid;
+              const existing = state.users.find((u) => u.id === cred.user.uid || norm(u.email) === emailToUse);
+              if (existing) {
+                existing.id = cred.user.uid;
+                if (isWhitelistedAdmin(existing.email)) existing.role = "admin";
+                saveState(state);
+                if (typeof window.aurwartsSyncUserToFirestore === "function") {
+                  await window.aurwartsSyncUserToFirestore(existing);
+                }
+              }
+              e.target.reset();
+              render();
+              toast(`Sesión iniciada como ${existing?.character || emailToUse}.`);
+              return;
+            } catch (_authErr) {
+              // Continúa al respaldo local si aún no existía en Auth
+            }
+          }
+
           const found = state.users.find(
-            (u) => (norm(u.email) === id || norm(u.username) === id) && u.password === password
+            (u) => (norm(u.email) === id || norm(u.username) === id) && (!u.password || u.password === password)
           );
           if (!found) {
             toast("Credenciales inválidas.");
@@ -1048,9 +1241,6 @@
           if (isWhitelistedAdmin(found.email)) found.role = "admin";
           state.sessionUserId = found.id;
           saveState(state);
-          if (typeof window.aurwartsSyncUserToFirestore === "function") {
-            window.aurwartsSyncUserToFirestore(found).catch(() => {});
-          }
           e.target.reset();
           render();
           toast(`Sesión iniciada como ${found.character}.`);
@@ -1059,7 +1249,6 @@
         }
       });
 
-      // Modal Puntos
       function openPointsModal(userId) {
         const target = state.users.find((u) => u.id === userId);
         if (!target) return;
@@ -1076,7 +1265,7 @@
         document.getElementById("points-modal").classList.remove("open");
       });
 
-      document.getElementById("points-form").addEventListener("submit", (e) => {
+      document.getElementById("points-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
           const actor = getCurrentUser();
@@ -1090,13 +1279,12 @@
           }
           pendingPointsUserId = null;
           document.getElementById("points-modal").classList.remove("open");
-          applyPointsDelta(target, actor, delta, reason);
+          await applyPointsDelta(target, actor, delta, reason);
         } catch (_err) {
           toast("No se pudieron actualizar los puntos.");
         }
       });
 
-      // Modal Usuario
       document.getElementById("btn-edit-username").addEventListener("click", () => {
         const user = getCurrentUser();
         if (!user) return;
@@ -1108,7 +1296,7 @@
         document.getElementById("username-modal").classList.remove("open");
       });
 
-      document.getElementById("username-form").addEventListener("submit", (e) => {
+      document.getElementById("username-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
           const user = getCurrentUser();
@@ -1124,9 +1312,11 @@
           }
           user.username = nextUser;
           saveState(state);
-          if (typeof window.aurwartsSyncUserToFirestore === "function") {
-            window.aurwartsSyncUserToFirestore(user).catch(() => {});
-          }
+          try {
+            if (typeof window.aurwartsSyncUserToFirestore === "function") {
+              await window.aurwartsSyncUserToFirestore(user);
+            }
+          } catch (_err) {}
           document.getElementById("username-modal").classList.remove("open");
           render();
           toast(`Nombre de usuario actualizado a @${nextUser}.`);
@@ -1135,18 +1325,16 @@
         }
       });
 
-      // Botones de la vista de Miembro: Salir y Eliminar mi cuenta
       document.getElementById("btn-member-logout").addEventListener("click", logoutCurrentUser);
       document.getElementById("btn-delete-my-account").addEventListener("click", deleteOwnAccount);
 
-      // Modal Expulsión (Admin expulsando a otro integrante; no cierra sesiones de terceros)
       function openExpelModal(userId) {
         const target = state.users.find((u) => u.id === userId);
         if (!target) return;
         const meta = getHouseMeta(target.house);
         pendingExpelUserId = userId;
         document.getElementById("confirm-text").textContent =
-          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Se eliminará su cuenta, su historial y sus ${Number(target.points || 0)} puntos al instante.`;
+          `¿Expulsar a ${target.character} (@${target.username}) de ${meta.emoji} ${target.house}? Se eliminará su cuenta, su historial y sus ${Number(target.points || 0)} puntos.`;
         document.getElementById("confirm-modal").classList.add("open");
       }
 
@@ -1165,9 +1353,7 @@
           if (typeof window.adminBorrarPerfilAurwarts === "function") {
             await window.adminBorrarPerfilAurwarts(targetId);
           }
-        } catch (_err) {
-          // Respaldo local si no coincide con sesión Auth
-        }
+        } catch (_err) {}
 
         state.users = state.users.filter((u) => u.id !== targetId);
         state.history = state.history.filter((h) => h.targetUserId !== targetId);
@@ -1176,10 +1362,9 @@
         saveState(state);
         document.getElementById("confirm-modal").classList.remove("open");
         render();
-        toast(target ? `${target.character} fue expulsado/a y su cuenta/personaje quedó eliminado.` : "Integrante expulsado/a.");
+        toast(target ? `${target.character} fue expulsado/a.` : "Integrante expulsado/a.");
       });
 
-      // Pestañas Admin
       const adminTabs = [
         ["atab-general", "apanel-general"],
         ["atab-byhouse", "apanel-byhouse"],
@@ -1195,7 +1380,6 @@
         });
       });
 
-      // Partículas doradas flotantes
       const canvas = document.getElementById("particles");
       const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
       let dots = [];
@@ -1238,13 +1422,24 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      deleteUser
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
-      getDoc,
       setDoc,
-      deleteDoc
+      deleteDoc,
+      collection,
+      onSnapshot,
+      query,
+      orderBy,
+      limit
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1274,8 +1469,20 @@
       return Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
     };
 
+    window.aurwartsRegisterAuth = (email, password) =>
+      createUserWithEmailAndPassword(auth, email, password);
+
+    window.aurwartsLoginAuth = (email, password) =>
+      signInWithEmailAndPassword(auth, email, password);
+
+    window.aurwartsSignOutAuth = () => signOut(auth);
+
+    window.aurwartsDeleteUserAuth = async () => {
+      if (auth.currentUser) await deleteUser(auth.currentUser);
+    };
+
     window.aurwartsSyncUserToFirestore = async function (profile) {
-      const uid = auth.currentUser?.uid || profile?.id;
+      const uid = profile?.id || auth.currentUser?.uid;
       if (!uid || !profile) return;
       await setDoc(doc(db, "users", uid), {
         email: profile.email || "",
@@ -1287,13 +1494,15 @@
       }, { merge: true });
     };
 
+    window.aurwartsSyncHistoryToFirestore = async function (entry) {
+      if (!entry?.id) return;
+      await setDoc(doc(db, "history", entry.id), entry);
+    };
+
     window.borrarMiPerfilAurwarts = async function (fallbackUid) {
       const targetUid = auth.currentUser?.uid || fallbackUid;
       if (!targetUid) throw new Error("No hay perfil para borrar.");
       await deleteDoc(doc(db, "users", targetUid));
-      if (typeof window.mostrarPantallaCrearPersonaje === "function") {
-        window.mostrarPantallaCrearPersonaje();
-      }
     };
 
     window.adminBorrarPerfilAurwarts = async function (targetUid) {
@@ -1301,20 +1510,39 @@
       await deleteDoc(doc(db, "users", targetUid));
     };
 
-    onAuthStateChanged(auth, async (user) => {
+    let unsubscribeUsers = null;
+    let unsubscribeHistory = null;
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribeUsers) { unsubscribeUsers(); unsubscribeUsers = null; }
+      if (unsubscribeHistory) { unsubscribeHistory(); unsubscribeHistory = null; }
       if (!user) return;
-      try {
-        const snap = await getDoc(doc(db, "users", user.uid));
-        if (!snap.exists()) {
-          if (typeof window.mostrarPantallaCrearPersonaje === "function") {
-            window.mostrarPantallaCrearPersonaje();
+
+      unsubscribeUsers = onSnapshot(
+        collection(db, "users"),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (typeof window.aurwartsApplyRemoteUsers === "function") {
+            window.aurwartsApplyRemoteUsers(list, user.uid);
           }
-        } else if (typeof window.mostrarPantallaPrincipal === "function") {
-          window.mostrarPantallaPrincipal(snap.data());
+        },
+        (err) => {
+          console.error("Error escuchando Firestore users:", err);
         }
-      } catch (err) {
-        console.error("Error verificando perfil en Firestore:", err);
-      }
+      );
+
+      unsubscribeHistory = onSnapshot(
+        query(collection(db, "history"), orderBy("id", "desc"), limit(100)),
+        (snap) => {
+          const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (typeof window.aurwartsApplyRemoteHistory === "function") {
+            window.aurwartsApplyRemoteHistory(items);
+          }
+        },
+        (err) => {
+          console.error("Error escuchando Firestore history:", err);
+        }
+      );
     });
   </script>
 </body>
